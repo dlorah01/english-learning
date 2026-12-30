@@ -67,6 +67,19 @@ Respuesta: **She works in a bank.**
 - Answers must follow from the lesson and be correct in the language taught; mark open exercises as model answers.
 - Saved marks are keyed by file and card position: add new questions after existing ones when possible. Progress and marks live in each browser (`localStorage`, prefix `reader.id` in `_config.yml`).
 
+## Visual rules
+
+`programming-learning`, `languages-learning` and `english-learning` (sibling folders, one site each) must look the same. A visual change in one goes into the other two in the same round of work. New lessons need none of this: they take the design on their own.
+
+- **Colors:** use the variables at the top of `style.scss` (`--bg`, `--panel`, `--up`, `--line`, `--ink`, `--strong`, `--dim`, `--teal`, `--accent`, `--hover`), with the same values in the three sites. A new color needs a dark and a light value. Fixed colors are only for filled buttons and badges, which keep dark text in both themes.
+- **Contrast:** text at least 4.5:1 against its background, in both themes.
+- **Theme:** opens dark; the "Claro" / "Oscuro" button in the header switches it and the browser remembers it. Diagrams are redrawn with the `DARK` and `LIGHT` palettes in `reader.js`.
+- **Header, left to right:** ☰ (narrow screens), back link (not on the home), site name, search, theme, A−, A+.
+- **Home:** title, intro, "Continuar donde lo dejaste", "A repasar", then the courses. Each course bar uses the course's accent.
+- **Widths:** the outline hides at 1180px, the sidebar moves behind ☰ at 860px, search becomes a magnifier at 480px. Nothing may scroll sideways at 375px, except inside code, tables and diagrams.
+- **Type:** IBM Plex Sans for text, IBM Plex Mono for code.
+- **Different on purpose:** this is a single course, so its home has the sidebar, no course list, and full-strength text; its text is larger (19px, not 17px). On wide screens the home shows progress only in the sidebar; on narrow ones, also under "Continuar". Don't "fix" these.
+
 ## Checking and publishing
 
 - Pushing to `master` deploys with GitHub Pages (Jekyll 3.10, kramdown, Ruby Sass: no `min()`/`max()` with mixed units in `style.scss`).
