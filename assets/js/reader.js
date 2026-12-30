@@ -229,11 +229,16 @@
 
   /* ---------- Dark or light ---------- */
   const root = document.documentElement;
-  const paintTheme = () => { $('theme').textContent = root.dataset.theme === 'light' ? 'Oscuro' : 'Claro'; };
+  const paintTheme = () => {
+    const light = root.dataset.theme === 'light';
+    $('theme').textContent = light ? 'Oscuro' : 'Claro';
+    document.querySelector('meta[name="theme-color"]').content = light ? '#fbf7ef' : '#161310';
+  };
   $('theme').onclick = () => {
     root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     store.set('theme', root.dataset.theme);
     paintTheme();
+    drawDiagrams(diagrams);
   };
   paintTheme();
 
@@ -267,26 +272,36 @@
 
   /* ---------- Mermaid diagrams ---------- */
   let mermaidLib;
-  const loadMermaid = () => mermaidLib ??= import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs').then(({ default: m }) => {
-    m.initialize({
+  const loadMermaid = () => mermaidLib ??= import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs').then(m => m.default);
+  const DARK = {
+    bg: '#1e1a15', ink: '#e6dccb', dim: '#b0a593', edge: '#6b6052', soft: '#231f19', up: '#29241d', third: '#221e18',
+    amber: '#e0a05f', amberBg: '#33271a', active: '#4a3a26', teal: '#74c0b1', tealBg: '#1b2f2a', number: '#161310',
+  };
+  const LIGHT = {
+    bg: '#f3ecdf', ink: '#3a3127', dim: '#6b5f4f', edge: '#a3957d', soft: '#ece3d3', up: '#e8dfce', third: '#f8f3e9',
+    amber: '#96591b', amberBg: '#f8e6cd', active: '#efcfa3', teal: '#1f6f62', tealBg: '#dcebe3', number: '#fbf7ef',
+  };
+  const diagramConfig = () => {
+    const light = root.dataset.theme === 'light', c = light ? LIGHT : DARK;
+    return {
       startOnLoad: false, theme: 'base', fontFamily: 'IBM Plex Sans, sans-serif',
       themeVariables: {
-        darkMode: true, background: '#1e1a15', fontSize: '15px',
-        primaryColor: '#33271a', primaryBorderColor: '#e0a05f', primaryTextColor: '#e6dccb',
-        secondaryColor: '#1b2f2a', secondaryBorderColor: '#74c0b1', secondaryTextColor: '#e6dccb',
-        tertiaryColor: '#221e18', tertiaryBorderColor: '#6b6052', tertiaryTextColor: '#e6dccb',
-        lineColor: '#b0a593', textColor: '#e6dccb', edgeLabelBackground: '#29241d',
-        clusterBkg: '#231f19', clusterBorder: '#6b6052', titleColor: '#e6dccb',
-        noteBkgColor: '#1b2f2a', noteBorderColor: '#74c0b1', noteTextColor: '#e6dccb',
-        actorBkg: '#33271a', actorBorder: '#e0a05f', actorTextColor: '#e6dccb', actorLineColor: '#6b6052',
-        signalColor: '#b0a593', signalTextColor: '#e6dccb', labelBoxBkgColor: '#29241d', labelBoxBorderColor: '#6b6052',
-        labelTextColor: '#e6dccb', loopTextColor: '#e6dccb', activationBkgColor: '#4a3a26', activationBorderColor: '#e0a05f',
-        sequenceNumberColor: '#161310',
-        attributeBackgroundColorOdd: '#231f19', attributeBackgroundColorEven: '#29241d', rowOdd: '#231f19', rowEven: '#29241d',
+        darkMode: !light, background: c.bg, fontSize: '15px',
+        primaryColor: c.amberBg, primaryBorderColor: c.amber, primaryTextColor: c.ink,
+        secondaryColor: c.tealBg, secondaryBorderColor: c.teal, secondaryTextColor: c.ink,
+        tertiaryColor: c.third, tertiaryBorderColor: c.edge, tertiaryTextColor: c.ink,
+        lineColor: c.dim, textColor: c.ink, edgeLabelBackground: c.up,
+        clusterBkg: c.soft, clusterBorder: c.edge, titleColor: c.ink,
+        noteBkgColor: c.tealBg, noteBorderColor: c.teal, noteTextColor: c.ink,
+        actorBkg: c.amberBg, actorBorder: c.amber, actorTextColor: c.ink, actorLineColor: c.edge,
+        signalColor: c.dim, signalTextColor: c.ink, labelBoxBkgColor: c.up, labelBoxBorderColor: c.edge,
+        labelTextColor: c.ink, loopTextColor: c.ink, activationBkgColor: c.active, activationBorderColor: c.amber,
+        sequenceNumberColor: c.number,
+        attributeBackgroundColorOdd: c.soft, attributeBackgroundColorEven: c.up, rowOdd: c.soft, rowEven: c.up,
       },
-    });
-    return m;
-  });
+    };
+  };
+  const diagrams = []; // every diagram on the page, redrawn when the theme changes
   let diagramId = 0;
   const enhanceDiagrams = async root => {
     const found = all('.language-mermaid', root).filter(e => !e.parentElement.closest('.language-mermaid'));
@@ -298,12 +313,26 @@
       box.querySelector('button').onclick = () => openZoom(box.querySelector('svg'));
       return { src, box, dia: box.querySelector('.dia') };
     });
-    const fallback = b => { b.dia.replaceWith(Object.assign(el('pre'), { textContent: b.src })); b.box.querySelector('button').remove(); };
+    diagrams.push(...boxes);
+    await drawDiagrams(boxes);
+  };
+  const drawDiagrams = async boxes => {
+    if (!boxes.length) return;
+    const fallback = b => {
+      if (diagrams.includes(b)) diagrams.splice(diagrams.indexOf(b), 1);
+      b.dia.replaceWith(Object.assign(el('pre'), { textContent: b.src }));
+      b.box.querySelector('button')?.remove();
+    };
     let m;
-    try { m = await loadMermaid(); await document.fonts?.ready; } catch { boxes.forEach(fallback); return; }
-    for (const b of boxes) {
-      const id = `diagram-${++diagramId}`;
-      try { b.dia.innerHTML = (await m.render(id, b.src)).svg; } catch (e) { console.error('Mermaid', e); $('d' + id)?.remove(); fallback(b); }
+    try { m = await loadMermaid(); await document.fonts?.ready; } catch { [...boxes].forEach(fallback); return; }
+    for (const b of [...boxes]) {
+      const theme = root.dataset.theme, id = `diagram-${++diagramId}`;
+      if (b.theme === theme) continue;
+      try {
+        m.initialize(diagramConfig());
+        const { svg } = await m.render(id, b.src);
+        if (root.dataset.theme === theme) { b.dia.innerHTML = svg; b.theme = theme; } // else a newer pass redraws it
+      } catch (e) { console.error('Mermaid', e); $('d' + id)?.remove(); if (diagrams.includes(b)) fallback(b); }
     }
   };
 
@@ -415,8 +444,8 @@
     const resume = el('div'), review = el('section');
     Object.assign(resume, { id: 'resume', lang: 'es' });
     Object.assign(review, { id: 'review', lang: 'es' });
-    const intro = article.querySelector('h1 + p') || article.querySelector('h1');
-    intro ? intro.after(resume, review) : article.prepend(resume, review);
+    const grid = article.querySelector('.lang-grid'), intro = article.querySelector('h1 + p') || article.querySelector('h1');
+    if (grid) grid.before(resume, review); else if (intro) intro.after(resume, review); else article.prepend(resume, review);
     const last = store.get('last', null);
     if (last) resume.innerHTML = `<a href="${urlOf(last.p)}${last.id ? '#' + encodeURIComponent(last.id) : ''}"><span>Continuar donde lo dejaste<b lang="${lang}">${esc(last.t)}</b><span lang="${lang}">${single ? esc(last.s) : esc(trackOf(last.p)) + (last.s ? ' · ' + esc(last.s) : '')}</span></span><span aria-hidden="true">→</span></a>`;
     paintReview();
