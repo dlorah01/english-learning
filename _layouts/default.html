@@ -24,8 +24,10 @@
 <a class="skip" href="#content">Ir al contenido</a>
 <div id="bar"></div>
 <header class="top" lang="es">
-  {%- if track %}
+  {%- if track or site.reader.single %}
   <button id="burger" class="sq" aria-label="Lecciones" aria-expanded="false">☰</button>
+  {%- endif %}
+  {%- if track %}
   <a id="back" href="{{ '/' | relative_url }}">← {{ site.reader.back }}</a>
   {%- endif %}
   <a id="home" href="{{ '/' | relative_url }}">{{ site.reader.home }}</a>
@@ -34,16 +36,21 @@
   <button id="less" class="sq" aria-label="Letra más pequeña">A−</button>
   <button id="more" class="sq" aria-label="Letra más grande">A+</button>
 </header>
-{%- if track %}
-<div class="read">
+{%- comment -%} The home of a single course is also its index, so it gets the sidebar too. {%- endcomment -%}
+{%- if track or site.reader.single %}
+<div class="read{% unless track %} home{% endunless %}">
   <nav id="nav" lang="es" aria-label="Lecciones"><h2><a href="{% if site.reader.single %}{{ '/' | relative_url }}{% else %}{{ '/' | append: track | append: '/' | relative_url }}{% endif %}">{% if site.reader.single %}{{ site.reader.home }}{% else %}{{ track }}{% endif %}</a></h2><div id="progress"></div><div id="lessons" lang="{{ site.lang }}"></div></nav>
-  <main id="content">
+  <main id="content"{% unless track %} class="hub"{% endunless %}>
     <article>
 {{ body }}
     </article>
+    {%- if track %}
     <div id="end" lang="es"></div>
+    {%- endif %}
   </main>
+  {%- if track %}
   <aside lang="es"><div id="toc"></div></aside>
+  {%- endif %}
 </div>
 {%- else %}
 <main id="content" class="hub"><article>

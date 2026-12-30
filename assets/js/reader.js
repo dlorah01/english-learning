@@ -21,6 +21,7 @@
 
   const article = document.querySelector('article');
   const trackOf = p => single ? 'curso' : p.split('/')[0];
+  const course = track || (single ? 'curso' : ''); // whose lessons the sidebar lists; the home of a single course has one too
   const fileOf = p => p.split('/').pop();
   const groupOf = p => (p.match(/phase-0*(\d+)/) || [])[1]; // english-learning keeps units in phase folders
   const urlOf = p => base + p.replace(/index$/, '') + (/(^|\/)index$/.test(p) ? '' : '.html');
@@ -48,7 +49,7 @@
 
   /* ---------- Sidebar, previous/next, completed ---------- */
   const paintTrack = ({ of }) => {
-    const lessons = of(track);
+    const lessons = of(course);
     const pr = progress(lessons);
     $('progress').innerHTML = `${meter(pr)}${pr.n} de ${pr.total} completadas`;
     $('lessons').innerHTML = lessons.map((x, i) =>
@@ -56,7 +57,7 @@
     markLinks();
   };
   const buildEnd = ({ of }) => {
-    const lessons = of(track);
+    const lessons = of(course);
     const i = lessons.findIndex(x => x.p === path);
     if (i < 0) return;
     const link = (x, label, cls) => x ? `<a class="${cls}" href="${urlOf(x.p)}"><small>${label}</small><span lang="${lang}">${esc(shortTitle(x.t))}</span></a>` : '';
@@ -74,10 +75,10 @@
   };
   const markLinks = () => all('a[href]', article).forEach(a => a.classList.toggle('done', !!done[pathOfLink(a)]));
 
-  if (track) {
+  if (course) {
     ready.then(nav => {
       paintTrack(nav);
-      buildEnd(nav);
+      if (track) buildEnd(nav);
       paintDone();
       const on = document.querySelector('#lessons .on');
       if (on) $('nav').scrollTop = on.offsetTop - $('nav').clientHeight / 3;
@@ -423,7 +424,6 @@
       const lessons = of('curso'), pr = progress(lessons), first = lessons.find(x => isLesson(x.p));
       if (!last && first) resume.innerHTML = `<a href="${urlOf(first.p)}"><span>Empieza aquí<b lang="${lang}">${esc(plain(first.t))}</b></span><span aria-hidden="true">→</span></a>`;
       resume.insertAdjacentHTML('beforeend', `<p>${meter(pr)}${pr.n} de ${pr.total} unidades completadas</p>`);
-      markLinks();
     });
     ready.then(({ of }) => all('.lang-card[href]').forEach(card => {
       const pr = progress(of(card.getAttribute('href').replace(/\/$/, '')));
