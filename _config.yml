@@ -8,35 +8,42 @@ description: >-
   espaciado, práctica intercalada y transferencia).
 lang: es
 
-# Theme — just-the-docs usa el front matter nav_order / title / layout
-# presente en index.md, roadmap.md y cada unit-XXX.md.
-remote_theme: just-the-docs/just-the-docs
+# El diseño está en _layouts/default.html y assets/. Este tema solo evita que
+# GitHub Pages aplique el suyo.
+theme: jekyll-theme-cayman
 
 # Markdown processing (GitHub Pages default, explícito para claridad)
 markdown: kramdown
 kramdown:
   input: GFM              # GitHub-Flavored Markdown: tablas, bloques de código, etc.
   syntax_highlighter: rouge
-  hard_wrap: false
+  hard_wrap: true
 
-# just-the-docs — navegación y búsqueda
-nav_sort: ascending        # ordena por nav_order (0 = índice, luego roadmap, luego unidades 1, 2, 3...)
-search_enabled: true
-heading_anchors: true
+# Lector de estudio (_layouts/default.html + assets/js/reader.js). Ver CLAUDE.md.
+reader:
+  id: english-mom      # prefijo del progreso guardado en cada navegador; si cambia, se pierde
+  single: true         # un solo curso: todas las páginas menos el inicio
+  home: "English for Mom"
+  back: "Inicio"
+  search: "Buscar en el curso"
+  theme: dark          # dark | light, hasta que la persona elija
+  size: 19             # tamaño del texto en px
 
-# Enlaces auxiliares en la barra de navegación superior
-aux_links:
-  "Ver en GitHub":
-    - "https://github.com/dlorah01/english-learning"
-
-# Pie de página
-footer_content: "Curso de inglés personalizado — se actualiza después de cada unidad."
+# Las páginas no llevan "layout" en su front matter: se asigna aquí.
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
 
 # Excluir archivos que no son contenido del build de Jekyll
 exclude:
   - README.md
+  - CLAUDE.md
   - Gemfile
   - Gemfile.lock
 
 plugins:
-  - jekyll-remote-theme
+  - jekyll-relative-links
+  - jekyll-seo-tag
+  - jekyll-sitemap
